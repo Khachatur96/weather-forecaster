@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  weather-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: weather-forecast-api
+    ports:
+      - "8000:8000"
+    environment:
+      # Override these in .env file
+      - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY:-demo_key}
+      - OPENWEATHER_BASE_URL=${OPENWEATHER_BASE_URL:-https://api.openweathermap.org/data/2.5}
+      - APP_TITLE=${APP_TITLE:-Weather Forecast API}
+      - APP_VERSION=${APP_VERSION:-1.0.0}
+      - DEBUG=${DEBUG:-True}
+      - DATA_FOLDER=/app/data
+      - LOG_DB_PATH=/app/data/events.db
+      - CACHE_EXPIRY_MINUTES=${CACHE_EXPIRY_MINUTES:-5}
+      - RATE_LIMIT_REQUESTS=${RATE_LIMIT_REQUESTS:-100}
+      - RATE_LIMIT_WINDOW_SECONDS=${RATE_LIMIT_WINDOW_SECONDS:-3600}
+    volumes:
+      # Persist data and logs
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    networks:
+      - weather-network
+
+networks:
+  weather-network:
+    driver: bridge
